@@ -1,0 +1,2423 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Кабинет волонтёра",
+    "version": "0.2.0",
+    "description": "API локального кабинета НКО. Для операций записи сначала выполните GET смены, затем передайте полученный ETag в If-Match. После каждого успешного изменения используйте новый ETag."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Текущий сервер"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Смена"
+    },
+    {
+      "name": "Фасовка"
+    },
+    {
+      "name": "Выдача"
+    },
+    {
+      "name": "Лист курьера"
+    },
+    {
+      "name": "Сервис"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "Сервис"
+        ],
+        "operationId": "health",
+        "summary": "Проверить работу сервера и PostgreSQL",
+        "responses": {
+          "200": {
+            "description": "Сервер отвечает",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PostgreSQL недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}": {
+      "get": {
+        "tags": [
+          "Смена"
+        ],
+        "operationId": "getShift",
+        "summary": "Получить смену",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Ответ содержит черновик, пакеты, маршруты и сводки завершённых смен."
+      }
+    },
+    "/api/v1/shifts/{scope}/draft": {
+      "put": {
+        "tags": [
+          "Смена"
+        ],
+        "operationId": "saveDraft",
+        "summary": "Сохранить параметры, остатки и семьи",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Сохраняет весь черновик за один запрос. Для частичной правки сначала получите текущий черновик. Доступно до создания плана.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Draft"
+              },
+              "example": {
+                "name": "Пробная смена",
+                "warehouse": {
+                  "address": "Пункт фасовки",
+                  "point": {
+                    "lat": 55.7518,
+                    "lng": 37.6204
+                  }
+                },
+                "products": [
+                  {
+                    "id": "rice",
+                    "name": "Рис",
+                    "unit": "пачка",
+                    "stock": 3,
+                    "base": 1
+                  },
+                  {
+                    "id": "beans",
+                    "name": "Фасоль",
+                    "unit": "банка",
+                    "stock": 1,
+                    "base": 0
+                  }
+                ],
+                "families": [
+                  {
+                    "id": "a",
+                    "name": "Семья А",
+                    "size": 3,
+                    "place": {
+                      "address": "Учебная точка А",
+                      "point": {
+                        "lat": 55.7511,
+                        "lng": 37.5951
+                      }
+                    },
+                    "window": "16:00–18:00",
+                    "picks": [
+                      "beans"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/plan": {
+      "post": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "createPlan",
+        "summary": "Рассчитать план фасовки",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Проверяет запас базовых продуктов и распределяет дополнительные так, чтобы у максимального числа семей был учтён выбор."
+      },
+      "delete": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "removePlan",
+        "summary": "Снять план фасовки",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Доступно, пока все пакеты находятся в статусе planned."
+      }
+    },
+    "/api/v1/shifts/{scope}/packages/{packageId}": {
+      "patch": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "updatePackingStatus",
+        "summary": "Утвердить пакет, отметить сборку или вернуть на предыдущий этап",
+        "description": "Сначала пакет проверяют (planned), затем утверждают (approved) и отмечают собранным (packed). Возврат возможен на один этап. Передача курьеру завершает работу с пакетом.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/packageId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackingStatus"
+              },
+              "example": {
+                "status": "approved"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/packages/{packageId}/contents": {
+      "put": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "setPackageContents",
+        "summary": "Изменить состав пакета",
+        "description": "Работает на этапе проверки. Передайте полный список позиций пакета.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/packageId"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lines"
+                ],
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Line"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/disputes/{disputeId}": {
+      "put": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "resolveDispute",
+        "summary": "Закрыть тикет фасовки",
+        "description": "Передайте выбранные количества для тикета распределения или пустой список для других тикетов. Если остаётся недостача, нужны подтверждение и отдельный ответ для каждого пакета с недостачей. Затронутые пакеты должны быть на проверке.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "name": "disputeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "allocations"
+                ],
+                "properties": {
+                  "acceptShortage": {
+                    "type": "boolean",
+                    "description": "Сотрудник подтверждает, что часть потребности останется незакрытой"
+                  },
+                  "packageComments": {
+                    "type": "object",
+                    "description": "Ответы по идентификаторам пакетов. Для каждого пакета с недостачей укажите причину или замену.",
+                    "additionalProperties": {"type": "string", "maxLength": 500}
+                  },
+                  "allocations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Allocation"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/plan/moves": {
+      "post": {
+        "tags": [
+          "Фасовка"
+        ],
+        "operationId": "moveProduct",
+        "summary": "Переместить товар между остатками и пакетами",
+        "description": "Меняет состав пакетов на проверке. Спорные товары распределяются при закрытии тикета.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/routes": {
+      "post": {
+        "tags": [
+          "Выдача"
+        ],
+        "operationId": "handOffPackages",
+        "summary": "Зарегистрировать передачу одного пакета курьеру",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Принимает один готовый пакет в ожидании курьера.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteAssignment"
+              },
+              "example": {
+                "volunteer": "Анна",
+                "packageIds": [
+                  "идентификатор-готового-пакета"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{scope}/courier/{key}": {
+      "get": {
+        "tags": [
+          "Лист курьера"
+        ],
+        "operationId": "getCourierRoute",
+        "summary": "Получить лист курьера по ключу",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierRoute"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Возвращает только одну назначенную поездку по секретному ключу."
+      }
+    },
+    "/api/v1/shifts/{scope}/reset": {
+      "post": {
+        "tags": [
+          "Смена"
+        ],
+        "operationId": "resetDemo",
+        "summary": "Вернуть исходные учебные данные",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Доступно только для demo."
+      }
+    },
+    "/api/v1/shifts/{scope}/next": {
+      "post": {
+        "tags": [
+          "Смена"
+        ],
+        "operationId": "nextShift",
+        "summary": "Завершить смену и открыть новую",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Scope"
+          },
+          {
+            "$ref": "#/components/parameters/Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальное состояние",
+            "headers": {
+              "ETag": {
+                "description": "Текущая версия смены в кавычках",
+                "schema": {
+                  "type": "string",
+                  "example": "\"1\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shift"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON или заголовок",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Запрещённый источник запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Смена, пакет или маршрут не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Действие недоступно в текущем состоянии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Версия смены изменилась",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Поля запроса не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Отсутствует If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка чтения или записи данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Доступно только для work после передачи всех пакетов курьеру. Сохраняет сводку без адресов, листы курьеров по ключу и пункт фасовки."
+      }
+    },
+    "/api/v1/product-suggestions": {
+      "get": {
+        "tags": ["Смена"],
+        "operationId": "productSuggestions",
+        "summary": "Подсказки из каталога «Пятёрочки»",
+        "description": "Возвращает до 12 совпадений из локального снимка. Пустой запрос показывает начальную подборку.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": { "type": "string", "maxLength": 100, "example": "гречка Увелка 450 г" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Подборка с фасовками и пищевой ценностью, если она указана в карточке",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["asOf", "total", "items"],
+                  "properties": {
+                    "asOf": { "type": "string", "format": "date" },
+                    "total": { "type": "integer", "minimum": 0, "description": "Число совпадений до ограничения выдачи" },
+                    "items": {
+                      "type": "array",
+                      "maxItems": 12,
+                      "items": { "$ref": "#/components/schemas/CatalogItem" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Поисковый запрос слишком длинный",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/address-suggestions": {
+      "get": {
+        "tags": [
+          "Смена"
+        ],
+        "operationId": "addressSuggestions",
+        "summary": "Найти улицу или дом",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "example": "Тверская 13"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "example": 55.7518
+            },
+            "description": "Координата для приоритета ближайших совпадений"
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "example": 37.6204
+            },
+            "description": "Координата для приоритета ближайших совпадений"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Найденные улицы и дома. Координаты возвращаются для домов.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "address"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "type": "string"
+                      },
+                      "point": {
+                        "$ref": "#/components/schemas/Point"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Геокодер недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Смена изменилась. Обновите страницу и повторите действие"
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "example": 55.7518
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "example": 37.6204
+          }
+        }
+      },
+      "Location": {
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "Пункт фасовки · центр Москвы"
+          },
+          "point": {
+            "$ref": "#/components/schemas/Point"
+          }
+        }
+      },
+      "Nutrition": {
+        "type": "object",
+        "description": "Пищевая ценность на 100 г по карточке товара",
+        "required": ["protein", "fat", "carbs", "kcal"],
+        "properties": {
+          "protein": { "type": "number", "minimum": 0, "description": "Белки, г" },
+          "fat": { "type": "number", "minimum": 0, "description": "Жиры, г" },
+          "carbs": { "type": "number", "minimum": 0, "description": "Углеводы, г" },
+          "kcal": { "type": "number", "minimum": 0, "description": "Энергетическая ценность, ккал" }
+        }
+      },
+      "CatalogItem": {
+        "type": "object",
+        "required": ["id", "name", "pack", "unit", "category", "source"],
+        "properties": {
+          "id": { "type": "string", "description": "Передайте как catalogId в остатках" },
+          "name": { "type": "string" },
+          "pack": { "type": "string", "example": "450 г" },
+          "unit": { "type": "string", "example": "пачка" },
+          "category": { "type": "string", "example": "Гречка" },
+          "source": { "type": "string", "format": "uri" },
+          "image": { "type": "string", "description": "Путь к фото упаковки", "example": "/catalog/5ka-4208483.webp" },
+          "nutrition": { "$ref": "#/components/schemas/Nutrition" }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "stock",
+          "base"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Рис"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "example": "пачка"
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "example": 4
+          },
+          "base": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Количество на семью в базовом наборе. Ноль означает дополнительный продукт.",
+            "example": 1
+          },
+          "pack": {
+            "type": "string",
+            "maxLength": 30,
+            "example": "450 г"
+          },
+          "catalogId": {
+            "type": "string",
+            "description": "Если указан, сервер заполняет сведения о товаре из справочника"
+          },
+          "category": {
+            "type": "string",
+            "readOnly": true
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true
+          },
+          "image": {
+            "type": "string",
+            "description": "Путь к фото упаковки",
+            "readOnly": true
+          },
+          "nutrition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Nutrition"
+              }
+            ],
+            "readOnly": true
+          },
+          "expiresOn": { "type": "string", "format": "date", "description": "Дата с упаковки. В эту календарную дату партия уже недоступна к выдаче." },
+          "lotOf": { "type": "string", "description": "Ключ другой партии того же товара." },
+          "group": {
+            "type": "string",
+            "maxLength": 60,
+            "example": "Макароны"
+          }
+        }
+      },
+      "Family": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "size",
+          "place",
+          "window",
+          "picks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Семья А"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "example": 3
+          },
+          "priority": {
+            "type": "number",
+            "enum": [1, 1.25, 1.5, 2],
+            "default": 1,
+            "description": "Коэффициент очерёдности при дефиците"
+          },
+          "priorityReason": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "Причина, указанная координатором"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "window": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "16:00–18:00"
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "example": "a"
+            },
+            "uniqueItems": true,
+            "description": "Допустимые дополнительные продукты в порядке записи."
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Need"
+            }
+          }
+        }
+      },
+      "Draft": {
+        "type": "object",
+        "required": [
+          "name",
+          "warehouse",
+          "products",
+          "families"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "example": "Смена 1"
+          },
+          "warehouse": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            },
+            "maxItems": 100
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Family"
+            },
+            "maxItems": 100
+          }
+        }
+      },
+      "Line": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          }
+        }
+      },
+      "Package": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "familyId",
+          "lines",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "familyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "extraId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "approved",
+              "packed",
+              "handedOff"
+            ]
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время утверждения пакета к сборке"
+          },
+          "packedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время, когда пакет отметили собранным"
+          },
+          "timingObservedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Начало наблюдения за текущим этапом, если исходное время не было записано"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Need"
+            }
+          }
+        }
+      },
+      "Stop": {
+        "type": "object",
+        "required": [
+          "packageId"
+        ],
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "volunteer",
+          "createdAt",
+          "stops"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "description": "Ключ листа курьера."
+          },
+          "volunteer": {
+            "type": "string",
+            "example": "Анна"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stop"
+            }
+          }
+        }
+      },
+      "Summary": {
+        "type": "object",
+        "required": [
+          "name",
+          "families",
+          "handedOff",
+          "completedAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "families": {
+            "type": "integer"
+          },
+          "handedOff": {
+            "type": "integer"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Shift": {
+        "type": "object",
+        "required": [
+          "version",
+          "draft",
+          "packages",
+          "routes",
+          "history"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "hasCalculatedPlan": {
+            "type": "boolean",
+            "description": "Для текущей смены уже успешно рассчитывали фасовку, даже если план затем сняли."
+          },
+          "draft": {
+            "$ref": "#/components/schemas/Draft"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Package"
+            }
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Summary"
+            }
+          },
+          "disputes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dispute"
+            }
+          }
+        }
+      },
+      "CourierStop": {
+        "type": "object",
+        "required": [
+          "packageId",
+          "number",
+          "name",
+          "place",
+          "window"
+        ],
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "example": "a"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "number",
+            "enum": [1, 1.25, 1.5, 2],
+            "default": 1,
+            "description": "Коэффициент очерёдности при дефиците"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "window": {
+            "type": "string"
+          }
+        }
+      },
+      "CourierRoute": {
+        "type": "object",
+        "required": [
+          "version",
+          "volunteer",
+          "origin",
+          "stops"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "volunteer": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourierStop"
+            }
+          }
+        }
+      },
+      "Need": {
+        "type": "object",
+        "required": [
+          "group",
+          "quantity"
+        ],
+        "properties": {
+          "group": {
+            "type": "string",
+            "example": "group:макароны"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "Allocation": {
+        "type": "object",
+        "required": [
+          "packageId",
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "packageId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "Dispute": {
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "packageIds",
+          "suggested",
+          "resolved"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["allocation", "shortage", "restriction", "expiry"],
+            "description": "В сохранённых планах ранних версий отсутствие поля означает allocation"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Общий комментарий в тикетах ранних версий"
+          },
+          "packageComments": {
+            "type": "object",
+            "description": "Сохранённые ответы по идентификаторам пакетов",
+            "additionalProperties": {"type": "string", "maxLength": 500}
+          },
+          "group": {
+            "type": "string"
+          },
+          "packageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggested": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            }
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "description": "Разложенные упаковки до подтверждения решения"
+          }
+        }
+      },
+      "ProductMove": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "Идентификатор исходного пакета. Пустое значение означает остаток."
+          },
+          "to": {
+            "type": "string",
+            "description": "Идентификатор пакета-получателя. Пустое значение возвращает товар в остаток."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "PackingStatus": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "approved",
+              "packed"
+            ]
+          }
+        }
+      },
+      "RouteAssignment": {
+        "type": "object",
+        "required": [
+          "volunteer",
+          "packageIds"
+        ],
+        "properties": {
+          "volunteer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Анна"
+          },
+          "packageIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "example": "a"
+            },
+            "minItems": 1,
+            "maxItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Scope": {
+        "name": "scope",
+        "in": "path",
+        "required": true,
+        "description": "Учебная и рабочая смены хранятся отдельно. Для прогона используйте demo.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "demo",
+            "work"
+          ]
+        },
+        "example": "demo"
+      },
+      "Version": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "Передайте точный ETag из последнего успешного ответа. Например, версия 1 передаётся как \"1\".",
+        "schema": {
+          "type": "string"
+        },
+        "example": "\"1\""
+      },
+      "packageId": {
+        "name": "packageId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "Значение из ответа API."
+        }
+      },
+      "key": {
+        "name": "key",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "description": "Значение из ответа API."
+        }
+      }
+    }
+  }
+}

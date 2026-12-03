@@ -1,0 +1,3 @@
+body { margin: 0; background: #f7f8f6; }
+.docs-nav { display: flex; gap: 24px; padding: 14px 24px; background: #19392d; font: 600 16px system-ui, sans-serif; }
+.docs-nav a { color: white; }

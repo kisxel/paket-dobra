@@ -1,0 +1,4 @@
+/backend/data/
+/.env
+/*.dump
+/docs/readme/working-notes.md

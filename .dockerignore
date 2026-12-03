@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!swagger/
+!swagger/openapi.json
+backend/data
+frontend/node_modules
+frontend/dist
