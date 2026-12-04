@@ -1,3 +1,5 @@
+import { pagesDemo, request } from '../../app/api.js'
+
 export function mountAddressSearch(dialog, nearby, onPoint) {
   const input = dialog.querySelector('[name=address]')
   const suggestions = dialog.querySelector('.address-suggestions')
@@ -28,9 +30,7 @@ export function mountAddressSearch(dialog, nearby, onPoint) {
       params.set('lng', nearby.lng)
     }
     try {
-      const response = await fetch('/api/v1/address-suggestions?' + params, { signal: controller.signal })
-      if (!response.ok) throw new Error('address search unavailable')
-      const places = await response.json()
+      const places = await request('/api/v1/address-suggestions?' + params, { signal: controller.signal })
       if (controller.signal.aborted) return
       for (const place of places) {
         const option = document.createElement('button')
@@ -46,7 +46,11 @@ export function mountAddressSearch(dialog, nearby, onPoint) {
         suggestions.append(option)
       }
       suggestions.hidden = places.length === 0
-      message(places.length ? 'Данные адресов: OpenStreetMap · Photon' : 'Адрес не найден. Уточните улицу или номер дома.')
+      if (pagesDemo) {
+        message(places.length ? 'Адреса учебной смены.' : 'Среди учебных адресов совпадений нет. Введите адрес или отметьте точку вручную.')
+      } else {
+        message(places.length ? 'Данные адресов: OpenStreetMap · Photon' : 'Адрес не найден. Уточните улицу или номер дома.')
+      }
     } catch {
       if (!controller.signal.aborted) message('Поиск недоступен. Адрес и точку можно указать вручную.')
     }

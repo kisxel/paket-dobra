@@ -76,6 +76,7 @@ a { color: inherit; }
 .step-nav a:hover, .swagger-link:hover { background: #f1f6ee; color: var(--green); }
 .step-nav a[aria-current] { background: var(--soft-green); color: var(--green-dark); }
 .swagger-link { grid-area: docs; justify-self: end; }
+.demo-label { grid-area: modes; color: var(--muted); font-size: .82rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   :is(button, input[type="button"], input[type="submit"], a.button, .topbar a, summary) {

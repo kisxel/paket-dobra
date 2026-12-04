@@ -4,11 +4,17 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"x5grechka/internal/catalog"
+)
+
+var (
+	ErrNotFound = errors.New("смена не найдена")
+	ErrConflict = errors.New("смена изменилась")
 )
 
 type Point struct {

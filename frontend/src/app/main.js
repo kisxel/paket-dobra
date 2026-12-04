@@ -1,4 +1,4 @@
-import { base, request } from './api.js'
+import { base, pagesDemo, request } from './api.js'
 import { button, escape, icon, isAssembled, productTitle } from './ui.js'
 import { mountShiftPanelHeight, mountPackageRails, overviewView, packingView } from '../pages/shift/view.js'
 import { packingPrintView } from '../pages/shift/packing-print.js'
@@ -23,8 +23,8 @@ const showToast = mountToast(root)
 const pages = { overview: ['Смена', 'home'], packing: ['Фасовка', 'box'], delivery: ['Выдача', 'route'] }
 const routeMatch = location.hash.match(/^#courier\/(demo|work)\/([a-f0-9]{32})$/)
 const courierKey = routeMatch?.[2]
-const storedScope = localStorage.getItem('basket:scope')
-let scope = routeMatch?.[1] ?? (storedScope === 'work' ? 'work' : 'demo')
+const storedScope = pagesDemo ? 'demo' : localStorage.getItem('basket:scope')
+let scope = pagesDemo ? 'demo' : routeMatch?.[1] ?? (storedScope === 'work' ? 'work' : 'demo')
 let state = null
 let mapCleanup
 let cleanupStockViewport
@@ -76,15 +76,15 @@ function shell(content) {
   return `
     <header class="topbar">
       <a class="brand" href="#overview"><img class="brand-mark" src="${import.meta.env.BASE_URL}logo.png" alt="" width="41" height="41"><span>Пакет добра</span></a>
-      <div class="nav-group" aria-label="Режим смены">
+      ${pagesDemo ? '<span class="demo-label">Демоверсия · данные в этом браузере</span>' : `<div class="nav-group" aria-label="Режим смены">
         <button type="button" data-action="scope" data-id="work" aria-pressed="${scope === 'work'}">Рабочая смена</button>
         <button type="button" data-action="scope" data-id="demo" aria-pressed="${scope === 'demo'}">Учебный пример</button>
-      </div>
+      </div>`}
       <nav class="step-nav" aria-label="Этапы смены">
         ${Object.entries(pages).map(([id, [label, glyph]]) => `<a href="#${id}" ${page() === id ? 'aria-current="page"' : ''}>
           ${icon(glyph)}${label}</a>`).join('')}
       </nav>
-      <a class="swagger-link" href="./swagger.html">${icon('tools')}Swagger API</a>
+      ${pagesDemo ? '' : `<a class="swagger-link" href="./swagger.html">${icon('tools')}Swagger API</a>`}
     </header>
     <main class="workspace">
       <header class="workspace-header">

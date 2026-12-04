@@ -13,12 +13,19 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"x5grechka/internal/catalog"
 	"x5grechka/internal/shift"
-	"x5grechka/internal/store"
 )
 
 type api struct {
-	store *store.Store
+	store shiftStore
+}
+
+type shiftStore interface {
+	Ping(context.Context) error
+	Catalog(context.Context) (catalog.Snapshot, error)
+	Get(context.Context, string) (shift.State, error)
+	Update(context.Context, string, int, func(*shift.State) error) (shift.State, error)
 }
 
 type failure struct {
@@ -28,7 +35,7 @@ type failure struct {
 
 func (e failure) Error() string { return e.message }
 
-func Register(router *http.ServeMux, shelf *store.Store) {
+func Register(router *http.ServeMux, shelf shiftStore) {
 	a := api{store: shelf}
 	const path = "/api/v1/shifts/{scope}"
 	router.HandleFunc("GET /api/v1/address-suggestions", findPlaces)
@@ -81,9 +88,9 @@ func report(w http.ResponseWriter, err error) {
 	var apiErr failure
 	switch {
 	case errors.As(err, &apiErr):
-	case errors.Is(err, store.ErrNotFound):
+	case errors.Is(err, shift.ErrNotFound):
 		apiErr = failure{404, "Смена не найдена"}
-	case errors.Is(err, store.ErrConflict):
+	case errors.Is(err, shift.ErrConflict):
 		apiErr = failure{412, "Смена изменилась. Обновите страницу и повторите действие"}
 	default:
 		log.Printf("API: %v", err)

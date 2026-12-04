@@ -1,4 +1,5 @@
 import { escape, nutritionText, productPhoto, productSource } from '../../app/ui.js'
+import { request } from '../../app/api.js'
 
 export function mountProductSearch(dialog) {
   const search = dialog.querySelector('.catalog-search')
@@ -70,9 +71,7 @@ export function mountProductSearch(dialog) {
     pending = controller
     try {
       const url = '/api/v1/product-suggestions?' + new URLSearchParams({ q: query })
-      const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
-      if (!response.ok) throw new Error()
-      const result = await response.json()
+      const result = await request(url, { signal: controller.signal })
       if (controller.signal.aborted) return
       items = result.items
       list.innerHTML = items.map((item, index) => `

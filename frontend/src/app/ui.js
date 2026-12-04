@@ -3,8 +3,9 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => s
 export const productTitle = product => [product.name, product.pack].filter(Boolean).join(' · ')
 
 export function productPhoto(product) {
+  const src = product.image?.startsWith('/catalog/') ? import.meta.env.BASE_URL + product.image.slice(1) : product.image
   return product.image
-    ? `<img class="product-photo" src="${escape(product.image)}" alt="" width="50" height="50" loading="lazy">`
+    ? `<img class="product-photo" src="${escape(src)}" alt="" width="50" height="50" loading="lazy">`
     : ''
 }
 

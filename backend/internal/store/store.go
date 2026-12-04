@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("смена не найдена")
-	ErrConflict = errors.New("смена изменилась")
+	ErrNotFound = shift.ErrNotFound
+	ErrConflict = shift.ErrConflict
 )
 
 //go:embed migrations/*.sql
