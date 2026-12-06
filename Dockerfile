@@ -10,12 +10,13 @@ WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -o /app ./cmd/api
+RUN CGO_ENABLED=0 go build -trimpath -o /build/ ./cmd/api ./cmd/mcp
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
-COPY --from=backend /app /app/server
+COPY --from=backend /build/api /app/server
+COPY --from=backend /build/mcp /app/mcp
 COPY --from=frontend /src/dist /app/web
 COPY swagger/openapi.json /app/openapi.json
 USER 65534:65534

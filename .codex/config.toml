@@ -1,0 +1,3 @@
+[mcp_servers.paket_dobra]
+command = "docker"
+args = ["compose", "exec", "-T", "app", "/app/mcp"]
