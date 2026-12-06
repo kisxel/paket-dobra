@@ -163,7 +163,7 @@ export function ticketMarkup(state, id, draft) {
             <input type="hidden" data-product="${escape(product.id)}" data-package="${escape(pack.id)}"
               value="${picked.get(pack.id + '/' + product.id) ?? 0}">
             ${escape(family.name)} <span data-ticket-count></span>
-            <button type="button" data-ticket-remove aria-label="Вернуть одну упаковку в тикет — ${escape(title)}, ${escape(family.name)}">${icon('x')}</button>
+            <button type="button" data-ticket-remove aria-label="Вернуть одну упаковку в распределение — ${escape(title)}, ${escape(family.name)}">${icon('x')}</button>
           </span>`).join('')}
         </div>
       </li>`
@@ -203,9 +203,9 @@ export function ticketMarkup(state, id, draft) {
     <div data-ticket-move hidden></div>
     <div class="ticket-confirm" ${ticket.comment ? '' : 'hidden'}>
       <label class="packing-checkbox" data-shortage-confirm hidden>
-        <input type="checkbox" name="acceptShortage" ${draft?.accepted ? 'checked' : ''}>Подтверждаю решение по тикету
+        <input type="checkbox" name="acceptShortage" ${draft?.accepted ? 'checked' : ''}>Подтверждаю решение
       </label>
-      ${ticket.comment ? `<p class="field-help">Прежний комментарий к тикету: ${escape(ticket.comment)}</p>` : ''}
+      ${ticket.comment ? `<p class="field-help">Прежний комментарий к решению: ${escape(ticket.comment)}</p>` : ''}
     </div>
     ${controls}`
   const heading = allocates ? 'Кому достанется товар' : ticketLabel(ticket)
@@ -214,7 +214,7 @@ export function ticketMarkup(state, id, draft) {
       <header class="dialog-head"><h3 id="ticket-editor-title" tabindex="-1">${escape(heading)} · ${escape(group.name)}</h3>
         <button class="icon-button" aria-label="Свернуть решение" type="button" data-action="collapse-ticket">${icon('x')}</button></header>
       <div class="dialog-fields"><p class="form-error" role="alert" hidden></p>${content}</div>
-      <footer class="dialog-actions"><button class="button primary" type="submit">Сохранить и закрыть тикет</button></footer>
+      <footer class="dialog-actions"><button class="button primary" type="submit">Сохранить решение</button></footer>
     </form>
   </section>`
 }
@@ -259,7 +259,7 @@ export function updateDisputeTotal(form) {
     assignedItems.hidden = !items.has(ticketPackage)
     assignedItems.innerHTML = (items.get(ticketPackage) ?? []).map(({ productId, title, quantity }) => `
       <span class="ticket-recipient" data-package-product="${escape(productId)}">${escape(title)} × ${quantity}
-        <button type="button" data-ticket-remove="${escape(productId)}" aria-label="Вернуть одну упаковку в тикет — ${escape(title)}">${icon('x')}</button>
+        <button type="button" data-ticket-remove="${escape(productId)}" aria-label="Вернуть одну упаковку в распределение — ${escape(title)}">${icon('x')}</button>
       </span>`).join('')
     family.dataset.covered = String(shortfall <= 0)
     const answer = family.querySelector('[data-ticket-answer]')

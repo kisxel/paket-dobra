@@ -116,7 +116,7 @@ export function formMarkup(kind, draft, id) {
     <label class="field"><span>Комментарий семьи</span><textarea name="notes" rows="3" maxlength="500" placeholder="Например, аллергия на рыбу или дома нет холодильника">${escape(f.notes)}</textarea></label>
     ${groups.size ? `<details class="family-settings" ${overrides.size ? 'open' : ''}>
       <summary>Потребности семьи</summary>
-      <p class="field-help">Запишите, какие продукты нужны семье и в каком количестве. Если товара не хватит, появится тикет. Ноль исключает группу из плана.</p>
+      <p class="field-help">Запишите, какие продукты нужны семье и в каком количестве. Если товара не хватит, он появится в разделе «Нужно решение». Ноль исключает группу из плана.</p>
       ${[...groups].map(([key, group]) => {
         const inherited = group.products.some(product => legacyPicks.has(product.id)) ? Math.max(1, group.base) : group.base
         return `<label class="allocation-product"><span>${escape(group.name)}</span>

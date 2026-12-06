@@ -611,7 +611,7 @@ root.addEventListener('submit', event => {
   }
   if (kind === 'resolve-dispute') {
     save('PUT', '/disputes/' + encodeURIComponent(id), { allocations: readAllocations(form), acceptShortage: data.has('acceptShortage'), packageComments: readTicketComments(form) },
-      { form, success: 'Тикет закрыт', next: () => {
+      { form, success: 'Решение сохранено', next: () => {
         ticketDrafts.delete(id)
         activeTicket = undefined
       } })
@@ -841,7 +841,7 @@ root.addEventListener('click', event => {
         return
       }
       if (state.disputes?.some(ticket => ticket.resolved) &&
-          !window.confirm('Снятие плана удалит сохранённые решения по тикетам. Снять план?')) return
+          !window.confirm('Снятие плана удалит сохранённые решения по фасовке. Снять план?')) return
       save('DELETE', '/plan', undefined, { next: () => setPage('overview') })
       return
     case 'approve':

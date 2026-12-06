@@ -273,7 +273,7 @@ func (s *State) pendingGroup(packageID, group string) bool {
 
 func (s *State) ChangePackingStatus(pack *Package, status string) error {
 	if status == Approved && pack.Status == Planned && s.pendingGroup(pack.ID, "") {
-		return fmt.Errorf("Сначала закройте открытые тикеты этого пакета")
+		return fmt.Errorf("Сначала решите вопросы по этому пакету")
 	}
 	if status == Packed || (status == Approved && pack.Status == Planned) {
 		if err := s.checkPackageExpiry(pack); err != nil {
@@ -359,7 +359,7 @@ func (s *State) setPackageContents(pack *Package, lines []Line) error {
 	}
 	for _, line := range lines {
 		if line.Quantity > previous[line.ProductID] && s.reservedForDispute(products[line.ProductID]) {
-			return fmt.Errorf("Распределите этот товар через тикет фасовки")
+			return fmt.Errorf("Распределите этот товар в разделе «Нужно решение»")
 		}
 	}
 	pack.Lines = append([]Line{}, lines...)
@@ -383,7 +383,7 @@ func (s *State) reservedForDispute(product Product) bool {
 func (s *State) ResolveDispute(id string, allocations []Allocation, acceptShortage bool, packageComments map[string]string) error {
 	index := slices.IndexFunc(s.Disputes, func(dispute Dispute) bool { return dispute.ID == id })
 	if index < 0 {
-		return fmt.Errorf("Тикет не найден")
+		return fmt.Errorf("Вопрос фасовки не найден")
 	}
 	dispute := &s.Disputes[index]
 	members := make(map[string]*Package)
@@ -398,7 +398,7 @@ func (s *State) ResolveDispute(id string, allocations []Allocation, acceptShorta
 	for packageID, comment := range packageComments {
 		packageForComment := members[packageID]
 		if packageForComment == nil {
-			return fmt.Errorf("Пакет из ответа не участвует в этом тикете")
+			return fmt.Errorf("Пакет из ответа не относится к этому вопросу")
 		}
 		comment = strings.TrimSpace(comment)
 		if !validText(comment, 500) {
@@ -412,7 +412,7 @@ func (s *State) ResolveDispute(id string, allocations []Allocation, acceptShorta
 	products, available := s.productStock()
 	if !dispute.allocates() {
 		if len(allocations) != 0 {
-			return fmt.Errorf("Для этого тикета проверьте состав пакетов и подтвердите решение")
+			return fmt.Errorf("Проверьте состав пакетов и подтвердите решение")
 		}
 		for _, id := range dispute.PackageIDs {
 			if err := closing.checkShortfall(members[id], dispute.Group, members[id].Lines, products); err != nil {
@@ -497,7 +497,7 @@ func (s *State) MoveProduct(move ProductMove) error {
 		return fmt.Errorf("Укажите товар, получателя и количество упаковок")
 	}
 	if move.DisputeID != "" {
-		return fmt.Errorf("Спорный товар распределяется при закрытии тикета")
+		return fmt.Errorf("Этот товар распределяется в разделе «Нужно решение»")
 	}
 	from, to := s.FindPackage(move.From), s.FindPackage(move.To)
 	if (move.From != "" && from == nil) || (move.To != "" && to == nil) {

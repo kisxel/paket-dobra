@@ -73,13 +73,13 @@ function ticketEntry(board, groups, ticket, selectedId, dropOnCard = false) {
   const cards = [...ticket.pool].filter(([, quantity]) => quantity > 0)
     .map(([id, quantity]) => token(board.products.get(id), quantity, { movable: active, disputed: true, disputeId: ticket.id }))
   const target = active && allocates && dropOnCard ? `data-packing-target="${escape(disputeTarget(ticket.id))}"` : ''
-  const action = ticket.id === selectedId ? 'Выбран' : selected ? 'Проверить и закрыть' : 'Решить тикет'
+  const action = ticket.id === selectedId ? 'Выбран' : selected ? 'Проверить и сохранить' : 'Открыть'
   return `<li class="dispute-entry" data-ticket-selected="${ticket.id === selectedId}" ${target}><div class="dispute-heading"><div>
     <strong class="dispute-name">${escape(groups.get(ticket.group).name)}</strong>
     <span>${ticketLabel(ticket)} · Семей: ${ticket.packageIds.length}${allocates ? ` · Можно распределить: ${offered}` : ''}</span></div>
     ${editable ? button(action, 'resolve-dispute', { id: ticket.id, disabled: ticket.id === selectedId }) : ''}</div>
     ${cards.length ? tokenList(cards) : ''}
-    ${!active && (cards.length || selected) ? '<p class="field-help">Откройте тикет, чтобы перемещать товары.</p>' : ''}
+    ${!active && (cards.length || selected) ? '<p class="field-help">Откройте вопрос, чтобы распределить товары.</p>' : ''}
     ${active && selected ? `<p class="dispute-return field-help">Разложено: ${selected}. Сюда можно вернуть товар из пакета.</p>` : ''}
   </li>`
 }
@@ -89,11 +89,11 @@ export function disputeBoard(board, groups, selectedId) {
   const allocating = pending.filter(ticketAllocates)
   const singleTarget = allocating.length === 1 && allocating[0].id === selectedId
   return `<section class="panel disputes-panel" ${singleTarget ? `data-packing-target="${escape(disputeTarget(selectedId))}"` : ''}>
-    <header class="panel-head"><div class="panel-title">${icon('edit')}<div><h3>Тикеты фасовки</h3>
+    <header class="panel-head"><div class="panel-title">${icon('edit')}<div><h3>Нужно решение</h3>
       <span>Открыто: ${pending.length}</span></div></div></header>
     <div class="disputes-list">
-      ${pending.length ? `<ul aria-label="Открытые тикеты">${pending.map(ticket => ticketEntry(board, groups, ticket, selectedId, !singleTarget)).join('')}</ul>`
-        : '<p class="ticket-empty field-help">Открытых тикетов нет.</p>'}
+      ${pending.length ? `<ul aria-label="Вопросы фасовки без решения">${pending.map(ticket => ticketEntry(board, groups, ticket, selectedId, !singleTarget)).join('')}</ul>`
+        : '<p class="ticket-empty field-help">Сейчас ничего решать не нужно.</p>'}
     </div>
   </section>`
 }
@@ -128,17 +128,17 @@ export function ticketOverview(board, groups) {
   const remaining = total - closed.length
   return `<section class="panel ticket-overview" aria-labelledby="ticket-overview-heading">
     <div class="ticket-overview-summary">
-      <h3 id="ticket-overview-heading">Решено тикетов</h3>
+      <h3 id="ticket-overview-heading">Решено вопросов</h3>
       <p class="ticket-progress-count"><strong>${closed.length}</strong><span> / ${total}</span></p>
-      ${total ? `<progress value="${closed.length}" max="${total}" aria-label="Решено тикетов"></progress>` : ''}
-      <p>${remaining ? `Осталось решить ${remaining} ${plural(remaining, ['тикет', 'тикета', 'тикетов'])}`
-        : total ? 'Все тикеты закрыты' : 'Тикетов пока нет'}</p>
+      ${total ? `<progress value="${closed.length}" max="${total}" aria-label="Решено вопросов"></progress>` : ''}
+      <p>${remaining ? `Осталось решить ${remaining} ${plural(remaining, ['вопрос', 'вопроса', 'вопросов'])}`
+        : total ? 'Все вопросы решены' : 'Вопросов пока нет'}</p>
     </div>
     <section class="closed-tickets" aria-labelledby="closed-tickets-heading">
-      <h3 id="closed-tickets-heading">Закрытые тикеты <span>${closed.length}</span></h3>
-      <div class="closed-ticket-scroll" tabindex="0" role="region" aria-label="Список закрытых тикетов">
+      <h3 id="closed-tickets-heading">Принятые решения <span>${closed.length}</span></h3>
+      <div class="closed-ticket-scroll" tabindex="0" role="region" aria-label="Список принятых решений">
         ${closed.length ? closed.map(ticket => closedTicket(board, groups, ticket)).join('')
-          : '<p class="ticket-empty field-help">Закрытых тикетов пока нет.</p>'}
+          : '<p class="ticket-empty field-help">Принятых решений пока нет.</p>'}
       </div>
     </section>
   </section>`
@@ -291,7 +291,7 @@ export function moveOptions(board, move, activeTicketId) {
       .reduce((sum, line) => sum + line.quantity, 0)
     if (want > units) options.push({ id: pack.id, name: family.name + ' · ' + priorityLabel(family), max: Math.min(source, want - units) })
   }
-  if (from) options.push({ id: dispute ? disputeTarget(dispute.id) : stockTarget, name: dispute ? 'Вернуть в тикет' : 'Вернуть в остатки', max: source })
+  if (from) options.push({ id: dispute ? disputeTarget(dispute.id) : stockTarget, name: dispute ? 'Вернуть в распределение' : 'Вернуть в остатки', max: source })
   return options
 }
 

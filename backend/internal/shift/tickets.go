@@ -50,7 +50,7 @@ func (c ticketClosing) checkShortfall(pack *Package, group string, lines []Line,
 			continue
 		}
 		if !c.acceptShortage {
-			return fmt.Errorf("Подтвердите решение по тикету")
+			return fmt.Errorf("Подтвердите решение")
 		}
 		if c.comments[pack.ID] == "" {
 			return fmt.Errorf("Укажите, чем заменили товар или почему оставили недостачу в пакете №%d", pack.Number)
